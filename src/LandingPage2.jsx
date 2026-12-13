@@ -13,7 +13,7 @@ import Galaxy from './Galaxy'
 import Beams from './Beams'
 import SiteNav from './SiteNav'
 import BeamSettings from './BeamSettings'
-import { DEFAULT_BEAMS, loadBeamSettings, saveBeamSettings } from './beamConfig'
+import { DEFAULT_BEAMS, DEFAULT_SUBHEADING, loadBeamSettings, loadSubheading, saveBeamSettings, saveSubheading } from './beamConfig'
 import headshotImg from './headshot.jpg'
 
 // Downscales and re-encodes the image so the base64 string saved to the database
@@ -228,6 +228,11 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
     setBeamSettings(next)
     saveBeamSettings(next)
   }
+  const [subheading, setSubheading] = useState(loadSubheading)
+  function changeSubheading(next) {
+    setSubheading(next)
+    saveSubheading(next)
+  }
   useEffect(() => {
     if (!beamPanelOpen) return
     const onKey = (e) => { if (e.key === 'Escape') setBeamPanelOpen(false) }
@@ -238,6 +243,22 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
   // Everyone else gets the defaults, whatever their browser has saved
   const activeBg = isOwner ? heroBg : 'beams'
   const activeBeams = isOwner ? beamSettings : DEFAULT_BEAMS
+
+  // The subheading's styling depends on theme and background; a chosen value overrides it
+  const light = theme === 'light'
+  const wave = activeBg === 'beams' && activeBeams.style === 'wave'
+  const subDefaults = {
+    opacity: wave ? 1 : light ? 0.65 : 0.75,
+    shadow: wave ? (light ? 1 : 0.75) : 0,
+  }
+  const { opacity: subOpacity, shadow: subShadow } = isOwner ? subheading : DEFAULT_SUBHEADING
+  const glow = `rgba(255, 255, 255, ${subShadow})`
+  const subStyle = {
+    ...(subOpacity !== null && { color: 'var(--text)', opacity: subOpacity }),
+    ...(subShadow !== null && {
+      textShadow: light ? `0 0 10px ${glow}, 0 0 4px ${glow}` : `0 1px 12px rgba(0, 0, 0, ${subShadow})`,
+    }),
+  }
 
   useEffect(() => { if (!editOpen) setRemoveConfirm(false) }, [editOpen])
 
@@ -331,7 +352,7 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
   }
 
   return (
-    <section className={`n-hero${heroTextDark ? ' n-hero--light-img' : ''}${activeBg === 'beams' && activeBeams.style === 'wave' ? ' n-hero--wave' : ''}`}>
+    <section className={`n-hero${heroTextDark ? ' n-hero--light-img' : ''}${wave ? ' n-hero--wave' : ''}`}>
       <div className="n-hero__ascii" aria-hidden="true">
         {activeBg === 'none' ? null : activeBg === 'beams' ? (
           <Beams dpr={bgDpr} lightMode={theme === 'light'} settings={activeBeams} />
@@ -489,7 +510,7 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
             <button
               type="button"
               className={`n-hero__bg-btn n-hero__bg-btn--icon${beamPanelOpen ? ' is-active' : ''}`}
-              aria-label="Beam settings"
+              aria-label="Hero settings"
               aria-expanded={beamPanelOpen}
               aria-controls="beam-settings"
               onClick={() => setBeamPanelOpen((v) => !v)}
@@ -500,7 +521,14 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
         </div>
       )}
       {isOwner && heroBg === 'beams' && beamPanelOpen && (
-        <BeamSettings settings={beamSettings} onChange={changeBeams} onClose={() => setBeamPanelOpen(false)} />
+        <BeamSettings
+          settings={beamSettings}
+          onChange={changeBeams}
+          subheading={subheading}
+          subDefaults={subDefaults}
+          onSubheadingChange={changeSubheading}
+          onClose={() => setBeamPanelOpen(false)}
+        />
       )}
       <div className="n-hero__inner">
         <div className="n-hero__content">
@@ -511,8 +539,10 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
           </h1>
           <div className="n-hero__foot">
             <p className="n-hero__sub" data-reveal="up" data-delay="160">
-              We bridge the gap between what users say and what they mean — through
-              clinical observation, rigorous synthesis, and strategy.
+              <span style={subStyle}>
+                We bridge the gap between what users say and what they mean — through
+                clinical observation, rigorous synthesis, and strategy.
+              </span>
             </p>
             <div className="n-hero__actions" data-reveal="up" data-delay="240">
               <button className="n-btn n-btn--primary n-btn--arrow" onClick={() => scrollToId('n-contact')}>

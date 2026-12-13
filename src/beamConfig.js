@@ -95,3 +95,21 @@ export function loadBeamSettings() {
 export function saveBeamSettings(settings) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)) } catch { /* storage unavailable */ }
 }
+
+// Subheading text and drop shadow opacity (0-1). null keeps the theme's own styling.
+const SUB_KEY = 'heroSubheading'
+export const DEFAULT_SUBHEADING = { opacity: null, shadow: null }
+
+export function loadSubheading() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SUB_KEY)) || {}
+    const valid = (v) => (Number.isFinite(v) && v >= 0 && v <= 1 ? v : null)
+    return { opacity: valid(saved.opacity), shadow: valid(saved.shadow) }
+  } catch {
+    return DEFAULT_SUBHEADING
+  }
+}
+
+export function saveSubheading(subheading) {
+  try { localStorage.setItem(SUB_KEY, JSON.stringify(subheading)) } catch { /* storage unavailable */ }
+}

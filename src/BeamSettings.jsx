@@ -1,21 +1,47 @@
-import { BEAM_STYLES, styleDefaults } from './beamConfig'
+import { BEAM_STYLES, DEFAULT_SUBHEADING, styleDefaults } from './beamConfig'
 import './BeamSettings.css'
 
-export default function BeamSettings({ settings, onChange, onClose }) {
+const SUB_CONTROLS = [
+  { key: 'opacity', label: 'Text opacity' },
+  { key: 'shadow', label: 'Drop shadow opacity' },
+]
+
+export default function BeamSettings({ settings, onChange, subheading, subDefaults, onSubheadingChange, onClose }) {
   const { style } = settings
   const current = settings[style]
   const { presets, swatch, colorLabels, controls } = BEAM_STYLES[style]
   const set = (patch) => onChange({ ...settings, [style]: { ...current, ...patch } })
 
   return (
-    <div className="beam-settings" id="beam-settings" role="dialog" aria-label="Beam settings">
+    <div className="beam-settings" id="beam-settings" role="dialog" aria-label="Hero settings">
       <div className="beam-settings__head">
-        <span>Beam settings</span>
-        <button type="button" className="beam-settings__close" onClick={onClose} aria-label="Close beam settings">
+        <span>Hero settings</span>
+        <button type="button" className="beam-settings__close" onClick={onClose} aria-label="Close hero settings">
           <span className="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
 
+      <div className="beam-settings__label">Subheading</div>
+      {SUB_CONTROLS.map(({ key, label }) => {
+        const value = subheading[key] ?? subDefaults[key]
+        return (
+          <div key={key} className="beam-settings__row">
+            <label htmlFor={`sub-${key}`}>{label}</label>
+            <output>{Math.round(value * 100)}%</output>
+            <input
+              id={`sub-${key}`}
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={value}
+              onChange={(e) => onSubheadingChange({ ...subheading, [key]: Number(e.target.value) })}
+            />
+          </div>
+        )
+      })}
+
+      <div className="beam-settings__label beam-settings__label--divided">Beams</div>
       <div className="beam-settings__styles" role="group" aria-label="Beam style">
         {Object.entries(BEAM_STYLES).map(([key, { label }]) => (
           <button key={key} type="button" aria-pressed={key === style} onClick={() => onChange({ ...settings, style: key })}>
@@ -68,7 +94,14 @@ export default function BeamSettings({ settings, onChange, onClose }) {
         </div>
       ))}
 
-      <button type="button" className="beam-settings__reset" onClick={() => set(styleDefaults(style))}>
+      <button
+        type="button"
+        className="beam-settings__reset"
+        onClick={() => {
+          set(styleDefaults(style))
+          onSubheadingChange(DEFAULT_SUBHEADING)
+        }}
+      >
         Reset to default
       </button>
     </div>
