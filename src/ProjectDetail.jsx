@@ -143,7 +143,7 @@ function Navbar({ onBack, caseId, setCaseId, studies, onEdit, onExport, isAdmin,
       <div className="n-nav__inner">
         <a className="n-nav__logo" href="#"
           onClick={(e) => { e.preventDefault(); onBack() }}>
-          Methodic Insights
+          Brandon Johnson
         </a>
         <div className="n-nav__right">
           {studies?.length > 0 && (
@@ -229,14 +229,14 @@ function Footer({ user, onShowAuth }) {
   return (
     <footer className="pd-footer">
       <div className="n-inner pd-footer__inner">
-        <span className="pd-footer__logo">Methodic<sup className="n-sup">®</sup></span>
+        <span className="pd-footer__logo">Brandon Johnson<sup className="n-sup">®</sup></span>
         <nav className="pd-footer__links">
           {FOOTER_LINKS.map((l) => (
             <a key={l} href="#" className="pd-footer__link">{l}</a>
           ))}
         </nav>
         <div className="pd-footer__auth">
-          <p className="pd-footer__copy">© 2025 Methodic Research Ltd. London / New York.</p>
+          <p className="pd-footer__copy">© 2025 Brandon Johnson. London / New York.</p>
           {user ? (
             <div className="n-avatar"
               onClick={(e) => { e.stopPropagation(); setMenuOpen((m) => !m) }}>
@@ -461,7 +461,7 @@ function CTA({ onBack }) {
           </span>
           <h2 className="ps__cta-title">Explore more work</h2>
           <p className="ps__cta-desc">
-            Return to the archive to see more case studies from Methodic's research portfolio.
+            Return to the archive to see more case studies from Brandon Johnson's research portfolio.
           </p>
           <button className="ps__cta-btn" onClick={onBack}>
             Back to Index
@@ -648,7 +648,7 @@ export default function ProjectDetail({ onBack, caseId: initialCaseId = 'case-01
   if (loading) {
     return (
       <div className={`n${theme === 'light' ? ' n--light' : ''} loading-screen`}>
-        <span className="loading-screen__logo">Methodic</span>
+        <span className="loading-screen__logo">Brandon Johnson</span>
       </div>
     )
   }

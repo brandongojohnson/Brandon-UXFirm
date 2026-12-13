@@ -1,0 +1,14 @@
+.beams-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Melt into the next section */
+  -webkit-mask-image: linear-gradient(to bottom, black 82%, transparent);
+  mask-image: linear-gradient(to bottom, black 82%, transparent);
+}
+
+/* The wave is brightest at its base, so it only fades right at the edge */
+.beams-canvas--wave {
+  -webkit-mask-image: linear-gradient(to bottom, black 92%, transparent);
+  mask-image: linear-gradient(to bottom, black 92%, transparent);
+}

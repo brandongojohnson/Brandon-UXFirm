@@ -25,6 +25,7 @@
   --font:       'Onest', 'Helvetica Neue', Arial, sans-serif;
   --max:        1200px;
   --pad:        0px;
+  --edge:       clamp(20px, 3.9vw, 56px); /* side margin shared by nav and hero */
 
   /* ─── Compat aliases — map index.css tokens → new design tokens ─── */
   --primary:          var(--text);
@@ -122,7 +123,7 @@
 .n-section-title {
   font-family: var(--font-serif);
   font-size: clamp(30.1px, 3.76vw, 45.14px);
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.1;
   letter-spacing: -0.025em;
   color: var(--text);
@@ -1505,7 +1506,7 @@
 .n-cta__title {
   font-family: var(--font-serif);
   font-size: clamp(33.86px, 4.7vw, 52.67px);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.08;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -1884,14 +1885,6 @@
 .n-hero__bg-btn:hover { color: var(--text); }
 .n-hero__bg-btn.is-active { background: var(--text); color: var(--bg); }
 
-/* Hero text: truly centered — symmetric padding, centered on mobile too */
-.n-hero { padding: 140px 0; }
-.n-hero__inner { justify-content: center; align-items: center; text-align: center; }
-.n-hero__content { margin: 0 auto; }
-@media (max-width: 768px) {
-  .n-hero { padding: 120px 0; justify-content: center; }
-}
-
 /* ─── Light theme: hero text/buttons follow theme (they were pinned white for the old dark image) ─── */
 .n--light .n-hero__h1 { color: var(--text); }
 .n--light .n-hero__sub,
@@ -1935,3 +1928,145 @@
   .n .n-inner, .n-hero__inner { padding-left: 20px; padding-right: 20px; }
   .n { --pad: 20px; }
 }
+
+/* ─── Mobile spacing: tighter, consistent scale (8 / 16 / 24 / 32 / 48) ─── */
+@media (max-width: 768px) {
+  /* Section headers sit closer to their content */
+  .n-cap__header,
+  .n-process__header { margin-bottom: 32px; }
+  .n-work__header { margin-bottom: 32px; gap: 16px; }
+  .n-testi { padding: 56px 0; }
+  .n-testi__header { margin-bottom: 32px; }
+  .n-testi__body { margin-bottom: 40px; }
+
+  /* Cards and blocks */
+  .n-cap-card { padding: 32px 24px; }
+  .n-placeholder { padding: 32px; }
+  .n-cform { padding: 24px; }
+
+  /* Rows that were sized for desktop */
+  .n-logos { padding: 32px 0; }
+  .n-logos__row { gap: 16px 32px; flex-wrap: wrap; justify-content: center; }
+  .n-metrics { gap: 32px 24px; padding-top: 32px; }
+
+  /* Footer */
+  .n-footer { padding: 56px 0 32px; }
+  .n-footer__cols { gap: 32px 24px; }
+  .n-footer__bottom { margin-top: 32px; }
+}
+
+/* ─── Hero layout: bottom-left headline, divider, copy opposite actions ─── */
+.n .n-hero {
+  --hero-accent: #5ee3bf;
+  min-height: 100svh;
+  padding: 130px 0 92px;
+  justify-content: flex-end;
+  text-align: left;
+}
+.n--light .n-hero { --hero-accent: #0f7a62; }
+
+.n .n-hero .n-hero__inner {
+  top: 0;
+  max-width: none;
+  padding: 0 var(--edge);
+  align-items: stretch;
+  justify-content: flex-end;
+  text-align: left;
+}
+.n .n-hero .n-hero__content {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  align-items: stretch;
+  text-align: left;
+  gap: 28px;
+}
+.n .n-hero .n-hero__eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--hero-accent);
+}
+.n .n-hero .n-hero__eyebrow::before { display: none; }
+.n .n-hero .n-hero__h1 {
+  font-size: clamp(42px, 7.1vw, 112px);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  color: #ffffff;
+}
+.n-hero__h1 > span { display: block; }
+.n--light .n-hero .n-hero__h1 { color: var(--text); } /* white would vanish on the light background */
+
+.n-hero__foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-top: 52px;
+  padding-top: 32px;
+}
+.n .n-hero .n-hero__sub {
+  max-width: 576px;
+  margin: 0;
+  font-size: clamp(15px, 1.33vw, 19.2px);
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+.n .n-hero .n-hero__actions {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: auto;
+  max-width: none;
+  gap: 12px;
+  padding: 0;
+}
+.n .n-hero .n-hero__actions .n-btn {
+  width: auto;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 400;
+}
+.n .n-hero .n-hero__actions .n-btn--arrow { gap: 20px; padding-right: 5px; }
+.n-btn__chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  background: #5ee3bf;
+  color: #151515;
+}
+.n-btn__chip .material-symbols-outlined { font-size: 18px; }
+.n:not(.n--light) .n-hero .n-hero__actions .n-btn--ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+.n:not(.n--light) .n-hero .n-hero__actions .n-btn--ghost:hover { background: rgba(255, 255, 255, 0.12); }
+
+@media (max-width: 900px) {
+  .n-hero__foot { flex-direction: column; align-items: stretch; gap: 24px; margin-top: 8px; padding-top: 24px; }
+}
+@media (max-width: 768px) {
+  .n .n-hero { padding: 96px 0 96px; }
+  .n .n-hero .n-hero__content { gap: 20px; }
+  .n .n-hero .n-hero__actions { flex-direction: column; align-items: stretch; }
+  .n .n-hero .n-hero__actions .n-btn { width: 100%; height: 50px; }
+  .n .n-hero .n-hero__actions .n-btn--arrow { justify-content: space-between; }
+}
+
+.n-hero__bg-btn--icon { display: inline-flex; align-items: center; justify-content: center; padding-block: 0; min-width: 32px; }
+.n-hero__bg-btn--icon .material-symbols-outlined { font-size: 17px; }
+@media (max-width: 768px) {
+  .n-hero__bg-switch { white-space: nowrap; }
+  .n-hero__bg-btn { padding-inline: 10px; }
+}
+
+/* The wave sits behind the lower copy, so keep it readable */
+.n:not(.n--light) .n-hero--wave .n-hero__sub { color: #ffffff; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75); }
+.n--light .n-hero--wave .n-hero__sub { color: var(--text); text-shadow: 0 0 10px #ffffff, 0 0 4px #ffffff; }

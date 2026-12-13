@@ -10,6 +10,10 @@ import heroImg from './hero-bg-2.jpg'
 import GradientASCII from './GradientASCII'
 import Prism from './Prism'
 import Galaxy from './Galaxy'
+import Beams from './Beams'
+import SiteNav from './SiteNav'
+import BeamSettings from './BeamSettings'
+import { DEFAULT_BEAMS, loadBeamSettings, saveBeamSettings } from './beamConfig'
 import headshotImg from './headshot.jpg'
 
 // Downscales and re-encodes the image so the base64 string saved to the database
@@ -77,46 +81,19 @@ function analyzeImageBrightness(src, onResult) {
   img.src = src
 }
 
+// Set to true to bring back the Capabilities section and its nav menu
+const SHOW_CAPABILITIES = false
+
 /* ─── Navbar ─── */
-const NAV = [
-  { label: 'Capabilities', id: 'n-capabilities' },
-  { label: 'Process',      id: 'n-process' },
-  { label: 'Work',         id: 'selected-work' },
-  // { label: 'Proof',        id: 'n-proof' },
-]
-
-function Navbar({ theme, onToggleTheme }) {
-  const [scrolled, setScrolled] = useState(false)
-
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 60)
-    window.addEventListener('scroll', fn, { passive: true })
-    return () => window.removeEventListener('scroll', fn)
-  }, [])
-
-  return (
-    <nav className={`n-nav${scrolled ? ' n-nav--scrolled' : ''}`}>
-      <div className="n-nav__inner">
-        <a className="n-nav__logo" href="#">Methodic Insights</a>
-        <div className="n-nav__links">
-          {NAV.map((l) => (
-            <a key={l.label} href="#"
-              onClick={(e) => { e.preventDefault(); scrollToId(l.id) }}>
-              {l.label}
-            </a>
-          ))}
-        </div>
-        <div className="n-nav__right">
-          <button className="n-theme-toggle" onClick={onToggleTheme} aria-label="Toggle light/dark mode">
-            <span className="material-symbols-outlined">{theme === 'light' ? 'dark_mode' : 'light_mode'}</span>
-          </button>
-          <button className="n-btn n-btn--primary n-btn--sm" onClick={() => scrollToId('n-contact')}>
-            Book a call
-          </button>
-        </div>
-      </div>
-    </nav>
-  )
+// Built on render because CAPABILITIES and PROCESS_STEPS are declared further down
+function navItems() {
+  return [
+    SHOW_CAPABILITIES && { label: 'Capabilities', id: 'n-capabilities', blurb: 'Research, end to end.',
+      all: 'All capabilities', entries: CAPABILITIES },
+    { label: 'Process', id: 'n-process', blurb: 'A structured path to clarity.',
+      all: 'See the process', entries: PROCESS_STEPS },
+    { label: 'Work', id: 'selected-work' },
+  ].filter(Boolean)
 }
 
 /* ─── Hero Image Editor ─── */
@@ -222,7 +199,10 @@ function HeroImageEditor({ src, settings, onChange }) {
 const DEFAULT_HERO_SETTINGS = { objectFit: 'cover', positionX: 50, positionY: 50, scale: 1, overlayOpacity: 0.38 }
 
 /* ─── Hero ─── */
-function Hero({ theme, isAdmin, heroImageUrl, heroTextDark, heroSettings, onHeroSave, onHeroRemove }) {
+// Only this account sees the background switcher and beam settings
+const OWNER_EMAIL = 'brandon.johnson0416@gmail.com'
+
+function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSettings, onHeroSave, onHeroRemove }) {
   const imgSrc = heroImageUrl || heroImg
   const [editOpen, setEditOpen] = useState(false)
   const [urlVal,   setUrlVal]   = useState('')
@@ -235,12 +215,29 @@ function Hero({ theme, isAdmin, heroImageUrl, heroTextDark, heroSettings, onHero
   // Cap WebGL pixel ratio on phones — full device DPR is expensive and invisible on these backgrounds
   const bgDpr = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches ? 1 : undefined
   const [heroBg, setHeroBg] = useState(() => {
-    try { return ['prism', 'galaxy', 'none'].includes(localStorage.getItem('heroBg')) ? localStorage.getItem('heroBg') : 'ascii' } catch { return 'ascii' }
+    try { return ['ascii', 'prism', 'galaxy', 'none'].includes(localStorage.getItem('heroBackground')) ? localStorage.getItem('heroBackground') : 'beams' } catch { return 'beams' }
   })
   function switchHeroBg(next) {
     setHeroBg(next)
-    try { localStorage.setItem('heroBg', next) } catch { /* ignore */ }
+    try { localStorage.setItem('heroBackground', next) } catch { /* ignore */ }
   }
+
+  const [beamSettings, setBeamSettings] = useState(loadBeamSettings)
+  const [beamPanelOpen, setBeamPanelOpen] = useState(false)
+  function changeBeams(next) {
+    setBeamSettings(next)
+    saveBeamSettings(next)
+  }
+  useEffect(() => {
+    if (!beamPanelOpen) return
+    const onKey = (e) => { if (e.key === 'Escape') setBeamPanelOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [beamPanelOpen])
+
+  // Everyone else gets the defaults, whatever their browser has saved
+  const activeBg = isOwner ? heroBg : 'beams'
+  const activeBeams = isOwner ? beamSettings : DEFAULT_BEAMS
 
   useEffect(() => { if (!editOpen) setRemoveConfirm(false) }, [editOpen])
 
@@ -334,9 +331,11 @@ function Hero({ theme, isAdmin, heroImageUrl, heroTextDark, heroSettings, onHero
   }
 
   return (
-    <section className={`n-hero${heroTextDark ? ' n-hero--light-img' : ''}`}>
+    <section className={`n-hero${heroTextDark ? ' n-hero--light-img' : ''}${activeBg === 'beams' && activeBeams.style === 'wave' ? ' n-hero--wave' : ''}`}>
       <div className="n-hero__ascii" aria-hidden="true">
-        {heroBg === 'none' ? null : heroBg === 'galaxy' ? (
+        {activeBg === 'none' ? null : activeBg === 'beams' ? (
+          <Beams dpr={bgDpr} lightMode={theme === 'light'} settings={activeBeams} />
+        ) : activeBg === 'galaxy' ? (
           <Galaxy
             dpr={bgDpr}
             hueShift={167}
@@ -350,7 +349,7 @@ function Hero({ theme, isAdmin, heroImageUrl, heroTextDark, heroSettings, onHero
             repulsionStrength={2.7}
             lightMode={theme === 'light'}
           />
-        ) : heroBg === 'prism' ? <Prism dpr={bgDpr} timeScale={0.15} scale={3} lightMode={theme === 'light'} /> : <GradientASCII
+        ) : activeBg === 'prism' ? <Prism dpr={bgDpr} timeScale={0.15} scale={3} lightMode={theme === 'light'} /> : <GradientASCII
           dpr={bgDpr}
           lightMode={theme === 'light'}
           shape="rise"
@@ -473,35 +472,59 @@ function Hero({ theme, isAdmin, heroImageUrl, heroTextDark, heroSettings, onHero
       <div className="n-hero__blur" aria-hidden="true">
         <div /><div /><div /><div />
       </div>
-      <div className="n-hero__bg-switch" role="group" aria-label="Hero background">
-        {['none', 'ascii', 'prism', 'galaxy'].map((b) => (
-          <button
-            key={b}
-            type="button"
-            className={`n-hero__bg-btn${heroBg === b ? ' is-active' : ''}`}
-            aria-pressed={heroBg === b}
-            onClick={() => switchHeroBg(b)}
-          >
-            {{ none: 'None', ascii: 'ASCII', prism: 'Prism', galaxy: 'Galaxy' }[b]}
-          </button>
-        ))}
-      </div>
+      {isOwner && (
+        <div className="n-hero__bg-switch" role="group" aria-label="Hero background">
+          {['beams', 'ascii', 'prism', 'galaxy', 'none'].map((b) => (
+            <button
+              key={b}
+              type="button"
+              className={`n-hero__bg-btn${heroBg === b ? ' is-active' : ''}`}
+              aria-pressed={heroBg === b}
+              onClick={() => switchHeroBg(b)}
+            >
+              {{ beams: 'Beams', none: 'None', ascii: 'ASCII', prism: 'Prism', galaxy: 'Galaxy' }[b]}
+            </button>
+          ))}
+          {heroBg === 'beams' && (
+            <button
+              type="button"
+              className={`n-hero__bg-btn n-hero__bg-btn--icon${beamPanelOpen ? ' is-active' : ''}`}
+              aria-label="Beam settings"
+              aria-expanded={beamPanelOpen}
+              aria-controls="beam-settings"
+              onClick={() => setBeamPanelOpen((v) => !v)}
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+            </button>
+          )}
+        </div>
+      )}
+      {isOwner && heroBg === 'beams' && beamPanelOpen && (
+        <BeamSettings settings={beamSettings} onChange={changeBeams} onClose={() => setBeamPanelOpen(false)} />
+      )}
       <div className="n-hero__inner">
         <div className="n-hero__content">
+          <p className="n-hero__eyebrow" data-reveal="up">UX research &amp; strategy</p>
           <h1 className="n-hero__h1" data-reveal="up" data-delay="80">
-            Reframing the<br />User Experience.
+            <span>Reframing the</span>
+            <span>User Experience.</span>
           </h1>
-          <p className="n-hero__sub" data-reveal="up" data-delay="160">
-            We bridge the gap between what users say and what they mean — through
-            clinical observation, rigorous synthesis, and strategy.
-          </p>
-          <div className="n-hero__actions" data-reveal="up" data-delay="240">
-            <button className="n-btn n-btn--primary n-btn--lg" onClick={() => scrollToId('n-contact')}>
-              Start Engagement
-            </button>
-            <button className="n-btn n-btn--ghost n-btn--lg" onClick={() => scrollToId('selected-work')}>
-              View Archive
-            </button>
+          <div className="n-hero__foot">
+            <p className="n-hero__sub" data-reveal="up" data-delay="160">
+              We bridge the gap between what users say and what they mean — through
+              clinical observation, rigorous synthesis, and strategy.
+            </p>
+            <div className="n-hero__actions" data-reveal="up" data-delay="240">
+              <button className="n-btn n-btn--primary n-btn--arrow" onClick={() => scrollToId('n-contact')}>
+                Start Engagement
+                <span className="n-btn__chip" aria-hidden="true">
+                  <span className="material-symbols-outlined">arrow_forward</span>
+                </span>
+              </button>
+              <button className="n-btn n-btn--ghost" onClick={() => scrollToId('selected-work')}>
+                View Archive
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -517,11 +540,11 @@ function About() {
         <div className="n-about__header" data-reveal="up">
           <img src={headshotImg} alt="Founder" className="n-about__photo" />
           <p className="n-eyebrow">About the firm</p>
-          <h2 className="n-section-title">Research-led, founder-run.</h2>
+          <h2 className="n-section-title">Research-Led, Founder-Run.</h2>
         </div>
         <div className="n-about__body" data-reveal="up" data-delay="80">
           <p>
-            Methodic is an independent research practice founded by former in-house researchers
+            Brandon Johnson is an independent research practice founded by former in-house researchers
             who grew tired of insight arriving too late to matter. We work directly with product
             and leadership teams — no account managers, no junior hand-offs — turning ambiguity
             into evidence you can act on.
@@ -568,7 +591,7 @@ function Capabilities() {
       <div className="n-inner">
         <div className="n-cap__header" data-reveal="up">
           <p className="n-eyebrow">Capabilities</p>
-          <h2 className="n-section-title">Research, end to end.</h2>
+          <h2 className="n-section-title">Research, End to End.</h2>
         </div>
         <div className="n-cap__grid" data-reveal="up" data-delay="80">
           {CAPABILITIES.map((c) => (
@@ -599,7 +622,7 @@ function Process() {
       <div className="n-inner">
         <div className="n-process__header" data-reveal="up">
           <p className="n-eyebrow">Process</p>
-          <h2 className="n-section-title">A structured path to clarity.</h2>
+          <h2 className="n-section-title">A Structured Path to Clarity.</h2>
         </div>
         <div className="n-process__grid" data-reveal="up" data-delay="80">
           {PROCESS_STEPS.map((s) => (
@@ -621,7 +644,7 @@ function Process() {
 /* ─── Testimonials (Social Proof) ─── */
 const TESTIMONIALS = [
   {
-    text: 'Working with Methodic fundamentally changed how we approach product decisions. The quality of insight they delivered in six weeks would have taken our internal team a full year.',
+    text: 'Working with Brandon Johnson fundamentally changed how we approach product decisions. The quality of insight they delivered in six weeks would have taken our internal team a full year.',
     name: 'Sarah Chen',
     role: 'VP of Product — Acme Corp',
     initials: 'SC',
@@ -642,7 +665,7 @@ function Testimonials() {
       <div className="n-inner">
         <div className="n-testi__header" data-reveal="up">
           <p className="n-eyebrow">Social proof</p>
-          <h2 className="n-section-title">Trusted by teams who value evidence.</h2>
+          <h2 className="n-section-title">Trusted by Teams Who Value Evidence.</h2>
           <div className="n-rating">
             <span className="n-rating__stars">★★★★★</span>
             <span className="n-rating__score">4.9 / 5</span>
@@ -703,7 +726,7 @@ function FAQ() {
       <div className="n-inner n-faq__inner">
         <div className="n-faq__left" data-reveal="up">
           <p className="n-eyebrow">FAQ</p>
-          <h2 className="n-section-title">Common questions.</h2>
+          <h2 className="n-section-title">Common Questions.</h2>
           <p className="n-faq__hint">
             Still have a question?{' '}
             <a href="#" className="n-text-link"
@@ -741,10 +764,10 @@ function ContactCTA() {
       <div className="n-inner n-cta__inner">
         <div className="n-cta__intro" data-reveal="fade">
           <p className="n-eyebrow">Get in touch</p>
-          <h2 className="n-cta__title">Ready to understand your users?</h2>
+          <h2 className="n-cta__title">Ready to Understand Your Users?</h2>
           <p className="n-cta__body">
             If your team is making decisions without sufficient evidence, or you simply
-            want sharper insight faster — Methodic is here to help.
+            want sharper insight faster — Brandon Johnson is here to help.
           </p>
           <div className="n-cta__actions">
             <button className="n-btn n-btn--ghost n-btn--lg" onClick={() => scrollToId('n-contact')}>
@@ -796,9 +819,9 @@ function Footer({ user }) {
     <footer className="n-footer">
       <div className="n-inner n-footer__inner">
         <div className="n-footer__brand">
-          <span className="n-footer__logo">Methodic<sup className="n-sup">®</sup></span>
+          <span className="n-footer__logo">Brandon Johnson<sup className="n-sup">®</sup></span>
           <p className="n-footer__tagline">Human insight for the disrupters.</p>
-          <p className="n-footer__copy">© 2025 Methodic Research Ltd. London / New York.</p>
+          <p className="n-footer__copy">© 2025 Brandon Johnson. London / New York.</p>
         </div>
         <div className="n-footer__cols">
           {FOOTER_COLS.map((col) => (
@@ -841,6 +864,10 @@ export default function LandingPage2({ onNavigate, theme, onToggleTheme }) {
   const [user, setUser] = useState(null)
   useEffect(() => onAuthStateChanged(auth, setUser), [])
   const isAdmin = !!user
+  const isOwner = user?.email === OWNER_EMAIL
+
+  // The first case study with an image is featured in the navigation menus
+  const featured = studies?.find((s) => s.imageUrl)
 
   const [showProjectEditor, setShowProjectEditor] = useState(false)
 
@@ -882,18 +909,32 @@ export default function LandingPage2({ onNavigate, theme, onToggleTheme }) {
 
   return (
     <div className={`n${theme === 'light' ? ' n--light' : ''}`}>
-      <Navbar theme={theme} onToggleTheme={onToggleTheme} />
+      <SiteNav
+        brand="Brandon Johnson"
+        items={navItems()}
+        feature={featured && {
+          eyebrow: 'Selected work',
+          title: featured.title,
+          image: featured.imageUrl,
+          onSelect: () => onNavigate?.('project', featured.id),
+        }}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onSelect={scrollToId}
+        onContact="n-contact"
+      />
       <main>
         <Hero
           theme={theme}
           isAdmin={isAdmin}
+          isOwner={isOwner}
           heroImageUrl={heroImageUrl}
           heroTextDark={heroTextDark}
           heroSettings={heroSettings}
           onHeroSave={handleHeroSave}
           onHeroRemove={handleHeroRemove}
         />
-        <Capabilities />
+        {SHOW_CAPABILITIES && <Capabilities />}
         <Process />
         <FeaturedWork studies={studies} onNavigate={onNavigate} isAdmin={isAdmin} onAddProject={() => setShowProjectEditor(true)} onDeleteProject={id => remove(dbRef(db, 'UXP/' + id))} />
         <FAQ />
