@@ -6,7 +6,15 @@ const SUB_CONTROLS = [
   { key: 'shadow', label: 'Drop shadow opacity' },
 ]
 
-export default function BeamSettings({ settings, onChange, subheading, subDefaults, onSubheadingChange, onClose }) {
+const STATUS_TEXT = {
+  saving: 'Saving…',
+  saved: 'Saved for all visitors',
+  error: 'Not saved. Check your database rules.',
+}
+
+export default function BeamSettings({
+  settings, onChange, subheading, subDefaults, onSubheadingChange, onReset, saveStatus, onClose,
+}) {
   const { style } = settings
   const current = settings[style]
   const { presets, swatch, colorLabels, controls } = BEAM_STYLES[style]
@@ -20,6 +28,10 @@ export default function BeamSettings({ settings, onChange, subheading, subDefaul
           <span className="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
+
+      <p className={`beam-settings__status${saveStatus === 'error' ? ' is-error' : ''}`} role="status">
+        {STATUS_TEXT[saveStatus] ?? 'Changes apply to all visitors'}
+      </p>
 
       <div className="beam-settings__label">Subheading</div>
       {SUB_CONTROLS.map(({ key, label }) => {
@@ -97,10 +109,7 @@ export default function BeamSettings({ settings, onChange, subheading, subDefaul
       <button
         type="button"
         className="beam-settings__reset"
-        onClick={() => {
-          set(styleDefaults(style))
-          onSubheadingChange(DEFAULT_SUBHEADING)
-        }}
+        onClick={() => onReset({ ...settings, [style]: styleDefaults(style) }, DEFAULT_SUBHEADING)}
       >
         Reset to default
       </button>

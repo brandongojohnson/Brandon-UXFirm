@@ -71,11 +71,6 @@ body {
   overflow-x: hidden;
 }
 
-body ::selection {
-  background: var(--primary-container);
-  color: #5e5a50;
-}
-
 #root { width: 100%; }
 a { text-decoration: none; color: inherit; }
 button { font-family: inherit; cursor: pointer; }
@@ -123,10 +118,6 @@ img { display: block; max-width: 100%; }
 /* ─────────────────────────────────────
    Scrollbar
 ───────────────────────────────────── */
-
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--outline-v); border-radius: 2px; }
 
 /* ─────────────────────────────────────
    App layout
@@ -1585,10 +1576,6 @@ img { display: block; max-width: 100%; }
   flex-direction: column;
   gap: 0;
 }
-
-.em-body::-webkit-scrollbar { width: 4px; }
-.em-body::-webkit-scrollbar-track { background: transparent; }
-.em-body::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 2px; }
 
 .em-section {
   padding: 28px 0;

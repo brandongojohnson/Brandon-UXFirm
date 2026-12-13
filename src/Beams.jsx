@@ -23,8 +23,11 @@ uniform float uHeight;
 uniform int uStyle;
 out vec4 outColor;
 
+// No sin(): it loses precision at large pixel coordinates and turns the grain into stripes
 float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
 }
 
 // Soft elliptical light that drifts and breathes

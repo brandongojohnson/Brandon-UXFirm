@@ -35,6 +35,9 @@
 .beam-settings__close { display: inline-flex; padding: 4px; border: 0; }
 .beam-settings__close .material-symbols-outlined { font-size: 18px; }
 
+.beam-settings__status { margin: -8px 0 0; color: var(--text-soft); font-size: 11.5px; }
+.beam-settings__status.is-error { color: #ff6b6b; }
+
 .beam-settings__label { color: var(--text-soft); font-size: 11.5px; font-weight: 600; }
 .beam-settings__label--divided { padding-top: 14px; border-top: 1px solid var(--border-hi); }
 

@@ -13,7 +13,8 @@ import Galaxy from './Galaxy'
 import Beams from './Beams'
 import SiteNav from './SiteNav'
 import BeamSettings from './BeamSettings'
-import { DEFAULT_BEAMS, DEFAULT_SUBHEADING, loadBeamSettings, loadSubheading, saveBeamSettings, saveSubheading } from './beamConfig'
+import { BACKGROUNDS } from './beamConfig'
+import useHeroStyle from './useHeroStyle'
 import headshotImg from './headshot.jpg'
 
 // Downscales and re-encodes the image so the base64 string saved to the database
@@ -200,7 +201,7 @@ function HeroImageEditor({ src, settings, onChange }) {
 const DEFAULT_HERO_SETTINGS = { objectFit: 'cover', positionX: 50, positionY: 50, scale: 1, overlayOpacity: 0.38 }
 
 /* ─── Hero ─── */
-// Only this account sees the background switcher and beam settings
+// Only this account sees the background switcher and hero settings
 const OWNER_EMAIL = 'brandon.johnson0416@gmail.com'
 
 function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSettings, onHeroSave, onHeroRemove }) {
@@ -215,25 +216,11 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
   const parallaxImgRef = useRef(null)
   // Cap WebGL pixel ratio on phones — full device DPR is expensive and invisible on these backgrounds
   const bgDpr = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches ? 1 : undefined
-  const [heroBg, setHeroBg] = useState(() => {
-    try { return ['ascii', 'prism', 'galaxy', 'none'].includes(localStorage.getItem('heroBackground')) ? localStorage.getItem('heroBackground') : 'beams' } catch { return 'beams' }
-  })
-  function switchHeroBg(next) {
-    setHeroBg(next)
-    try { localStorage.setItem('heroBackground', next) } catch { /* ignore */ }
-  }
+  const [heroStyle, publishHeroStyle, saveStatus] = useHeroStyle(isOwner)
+  const { background: heroBg, beams: beamSettings, subheading } = heroStyle
+  const changeHeroStyle = (patch) => publishHeroStyle({ ...heroStyle, ...patch })
 
-  const [beamSettings, setBeamSettings] = useState(loadBeamSettings)
   const [beamPanelOpen, setBeamPanelOpen] = useState(false)
-  function changeBeams(next) {
-    setBeamSettings(next)
-    saveBeamSettings(next)
-  }
-  const [subheading, setSubheading] = useState(loadSubheading)
-  function changeSubheading(next) {
-    setSubheading(next)
-    saveSubheading(next)
-  }
   useEffect(() => {
     if (!beamPanelOpen) return
     const onKey = (e) => { if (e.key === 'Escape') setBeamPanelOpen(false) }
@@ -241,18 +228,14 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
     return () => window.removeEventListener('keydown', onKey)
   }, [beamPanelOpen])
 
-  // Everyone else gets the defaults, whatever their browser has saved
-  const activeBg = isOwner ? heroBg : 'beams'
-  const activeBeams = isOwner ? beamSettings : DEFAULT_BEAMS
-
   // The subheading's styling depends on theme and background; a chosen value overrides it
   const light = theme === 'light'
-  const wave = activeBg === 'beams' && activeBeams.style === 'wave'
+  const wave = heroBg === 'beams' && beamSettings.style === 'wave'
   const subDefaults = {
     opacity: wave ? 1 : light ? 0.65 : 0.75,
     shadow: wave ? (light ? 1 : 0.75) : 0,
   }
-  const { opacity: subOpacity, shadow: subShadow } = isOwner ? subheading : DEFAULT_SUBHEADING
+  const { opacity: subOpacity, shadow: subShadow } = subheading
   const glow = `rgba(255, 255, 255, ${subShadow})`
   const subStyle = {
     ...(subOpacity !== null && { color: 'var(--text)', opacity: subOpacity }),
@@ -355,9 +338,9 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
   return (
     <section className={`n-hero${heroTextDark ? ' n-hero--light-img' : ''}${wave ? ' n-hero--wave' : ''}`}>
       <div className="n-hero__ascii" aria-hidden="true">
-        {activeBg === 'none' ? null : activeBg === 'beams' ? (
-          <Beams dpr={bgDpr} lightMode={theme === 'light'} settings={activeBeams} />
-        ) : activeBg === 'galaxy' ? (
+        {heroBg === 'none' ? null : heroBg === 'beams' ? (
+          <Beams dpr={bgDpr} lightMode={theme === 'light'} settings={beamSettings} />
+        ) : heroBg === 'galaxy' ? (
           <Galaxy
             dpr={bgDpr}
             hueShift={167}
@@ -371,7 +354,7 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
             repulsionStrength={2.7}
             lightMode={theme === 'light'}
           />
-        ) : activeBg === 'prism' ? <Prism dpr={bgDpr} timeScale={0.15} scale={3} lightMode={theme === 'light'} /> : <GradientASCII
+        ) : heroBg === 'prism' ? <Prism dpr={bgDpr} timeScale={0.15} scale={3} lightMode={theme === 'light'} /> : <GradientASCII
           dpr={bgDpr}
           lightMode={theme === 'light'}
           shape="rise"
@@ -496,13 +479,13 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
       </div>
       {isOwner && (
         <div className="n-hero__bg-switch" role="group" aria-label="Hero background">
-          {['beams', 'ascii', 'prism', 'galaxy', 'none'].map((b) => (
+          {BACKGROUNDS.map((b) => (
             <button
               key={b}
               type="button"
               className={`n-hero__bg-btn${heroBg === b ? ' is-active' : ''}`}
               aria-pressed={heroBg === b}
-              onClick={() => switchHeroBg(b)}
+              onClick={() => changeHeroStyle({ background: b })}
             >
               {{ beams: 'Beams', none: 'None', ascii: 'ASCII', prism: 'Prism', galaxy: 'Galaxy' }[b]}
             </button>
@@ -524,12 +507,17 @@ function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSetting
       {isOwner && heroBg === 'beams' && beamPanelOpen && (
         <BeamSettings
           settings={beamSettings}
-          onChange={changeBeams}
+          onChange={(beams) => changeHeroStyle({ beams })}
           subheading={subheading}
           subDefaults={subDefaults}
-          onSubheadingChange={changeSubheading}
+          onSubheadingChange={(next) => changeHeroStyle({ subheading: next })}
+          onReset={(beams, next) => changeHeroStyle({ beams, subheading: next })}
+          saveStatus={saveStatus}
           onClose={() => setBeamPanelOpen(false)}
         />
+      )}
+      {isOwner && saveStatus === 'error' && !(beamPanelOpen && heroBg === 'beams') && (
+        <p className="n-hero__save-error" role="alert">Not saved. Visitors still see the previous look.</p>
       )}
       <div className="n-hero__inner">
         <div className="n-hero__content">

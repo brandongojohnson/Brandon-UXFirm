@@ -1,4 +1,3 @@
-const STORAGE_KEY = 'heroBeams'
 
 const percent = (v) => `${Math.round(v * 100)}%`
 const pixels = (v) => `${v}px`
@@ -65,7 +64,7 @@ export const DEFAULT_BEAMS = {
   wave: styleDefaults('wave'),
 }
 
-// Keeps only values that are in range, so stale or edited storage can't break the shader
+// Keeps only values that are in range, so stale or edited data can't break the shader
 function restore(style, saved = {}) {
   const settings = styleDefaults(style)
   for (const { key, min, max } of BEAM_STYLES[style].controls) {
@@ -78,38 +77,63 @@ function restore(style, saved = {}) {
   return settings
 }
 
-export function loadBeamSettings() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}
-    return {
-      style: Object.hasOwn(BEAM_STYLES, saved.style) ? saved.style : 'columns',
-      // Settings saved before there were styles belong to Columns
-      columns: restore('columns', saved.columns || saved),
-      wave: restore('wave', saved.wave),
-    }
-  } catch {
-    return DEFAULT_BEAMS
+function parseBeams(saved = {}) {
+  return {
+    style: Object.hasOwn(BEAM_STYLES, saved.style) ? saved.style : 'columns',
+    // Settings saved before there were styles belong to Columns
+    columns: restore('columns', saved.columns || saved),
+    wave: restore('wave', saved.wave),
   }
-}
-
-export function saveBeamSettings(settings) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)) } catch { /* storage unavailable */ }
 }
 
 // Subheading text and drop shadow opacity (0-1). null keeps the theme's own styling.
-const SUB_KEY = 'heroSubheading'
 export const DEFAULT_SUBHEADING = { opacity: null, shadow: null }
 
-export function loadSubheading() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SUB_KEY)) || {}
-    const valid = (v) => (Number.isFinite(v) && v >= 0 && v <= 1 ? v : null)
-    return { opacity: valid(saved.opacity), shadow: valid(saved.shadow) }
-  } catch {
-    return DEFAULT_SUBHEADING
+function parseSubheading(saved = {}) {
+  const valid = (v) => (Number.isFinite(v) && v >= 0 && v <= 1 ? v : null)
+  return { opacity: valid(saved.opacity), shadow: valid(saved.shadow) }
+}
+
+// Everything the owner can change about the hero, shared with all visitors
+export const BACKGROUNDS = ['beams', 'ascii', 'prism', 'galaxy', 'none']
+export const DEFAULT_HERO_STYLE = { background: 'beams', beams: DEFAULT_BEAMS, subheading: DEFAULT_SUBHEADING }
+
+export function parseHeroStyle(saved) {
+  return {
+    background: BACKGROUNDS.includes(saved?.background) ? saved.background : 'beams',
+    beams: parseBeams(saved?.beams),
+    subheading: parseSubheading(saved?.subheading),
   }
 }
 
-export function saveSubheading(subheading) {
-  try { localStorage.setItem(SUB_KEY, JSON.stringify(subheading)) } catch { /* storage unavailable */ }
+// Last published style, so returning visitors don't see the defaults flash first
+const CACHE_KEY = 'heroStyle'
+
+export function loadCachedHeroStyle() {
+  try { return parseHeroStyle(JSON.parse(localStorage.getItem(CACHE_KEY))) } catch { return DEFAULT_HERO_STYLE }
+}
+
+export function cacheHeroStyle(style) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(style)) } catch { /* storage unavailable */ }
+}
+
+// Choices made before settings were shared lived only in this browser
+const LEGACY_KEYS = ['heroBackground', 'heroBeams', 'heroSubheading']
+
+export function loadLegacyHeroStyle() {
+  try {
+    const [background, beams, subheading] = LEGACY_KEYS.map((key) => localStorage.getItem(key))
+    if (background === null && beams === null && subheading === null) return null
+    return parseHeroStyle({
+      background,
+      beams: JSON.parse(beams) ?? undefined,
+      subheading: JSON.parse(subheading) ?? undefined,
+    })
+  } catch {
+    return null
+  }
+}
+
+export function clearLegacyHeroStyle() {
+  try { LEGACY_KEYS.forEach((key) => localStorage.removeItem(key)) } catch { /* storage unavailable */ }
 }
