@@ -93,6 +93,7 @@ function navItems() {
     { label: 'Process', id: 'n-process', blurb: 'A structured path to clarity.',
       all: 'See the process', entries: PROCESS_STEPS },
     { label: 'Work', id: 'selected-work' },
+    { label: 'FAQ', id: 'n-faq' },
   ].filter(Boolean)
 }
 
@@ -570,7 +571,7 @@ function About() {
         <div className="n-about__header" data-reveal="up">
           <img src={headshotImg} alt="Founder" className="n-about__photo" />
           <p className="n-eyebrow">About the firm</p>
-          <h2 className="n-section-title">Research-Led, Founder-Run.</h2>
+          <h2 className="n-section-title">Research-Led, Founder-Run</h2>
         </div>
         <div className="n-about__body" data-reveal="up" data-delay="80">
           <p>
@@ -621,7 +622,7 @@ function Capabilities() {
       <div className="n-inner">
         <div className="n-cap__header" data-reveal="up">
           <p className="n-eyebrow">Capabilities</p>
-          <h2 className="n-section-title">Research, End to End.</h2>
+          <h2 className="n-section-title">Research, End to End</h2>
         </div>
         <div className="n-cap__grid" data-reveal="up" data-delay="80">
           {CAPABILITIES.map((c) => (
@@ -652,7 +653,7 @@ function Process() {
       <div className="n-inner">
         <div className="n-process__header" data-reveal="up">
           <p className="n-eyebrow">Process</p>
-          <h2 className="n-section-title">A Structured Path to Clarity.</h2>
+          <h2 className="n-section-title">A Structured Path to Clarity</h2>
         </div>
         <div className="n-process__grid" data-reveal="up" data-delay="80">
           {PROCESS_STEPS.map((s) => (
@@ -695,7 +696,7 @@ function Testimonials() {
       <div className="n-inner">
         <div className="n-testi__header" data-reveal="up">
           <p className="n-eyebrow">Social proof</p>
-          <h2 className="n-section-title">Trusted by Teams Who Value Evidence.</h2>
+          <h2 className="n-section-title">Trusted by Teams Who Value Evidence</h2>
           <div className="n-rating">
             <span className="n-rating__stars">★★★★★</span>
             <span className="n-rating__score">4.9 / 5</span>
@@ -752,11 +753,11 @@ const FAQS = [
 function FAQ() {
   const [open, setOpen] = useState(null)
   return (
-    <section className="n-faq">
+    <section className="n-faq" id="n-faq">
       <div className="n-inner n-faq__inner">
         <div className="n-faq__left" data-reveal="up">
           <p className="n-eyebrow">FAQ</p>
-          <h2 className="n-section-title">Common Questions.</h2>
+          <h2 className="n-section-title">Common Questions</h2>
           <p className="n-faq__hint">
             Still have a question?{' '}
             <a href="#" className="n-text-link"
@@ -851,7 +852,7 @@ function Footer({ user }) {
         <div className="n-footer__brand">
           <span className="n-footer__logo">Brandon Johnson<sup className="n-sup">®</sup></span>
           <p className="n-footer__tagline">Human insight for the disrupters.</p>
-          <p className="n-footer__copy">© 2025 Brandon Johnson. London / New York.</p>
+          <p className="n-footer__copy">© 2025 Brandon Johnson. Chicago.</p>
         </div>
         <div className="n-footer__cols">
           {FOOTER_COLS.map((col) => (

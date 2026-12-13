@@ -360,7 +360,7 @@ function Footer() {
     <footer className="af-footer">
       <div className="n-inner af-footer__inner">
         <span className="af-footer__logo">Brandon Johnson</span>
-        <p className="af-footer__copy">© 2025 Brandon Johnson Research Ltd. London / New York.</p>
+        <p className="af-footer__copy">© 2025 Brandon Johnson Research Ltd. Chicago.</p>
       </div>
     </footer>
   )

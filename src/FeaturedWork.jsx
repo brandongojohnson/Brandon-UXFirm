@@ -57,7 +57,7 @@ export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDel
         <div className="n-work__header" data-reveal="up">
           <div>
             <p className="n-eyebrow">Featured work between ©2023–25</p>
-            <h2 className="n-section-title">Selected Projects.</h2>
+            <h2 className="n-section-title">Selected Projects</h2>
           </div>
           <div className="n-work__header-right">
             {studies && studies.length > 3 && (

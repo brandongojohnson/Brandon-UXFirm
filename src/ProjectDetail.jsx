@@ -236,7 +236,7 @@ function Footer({ user, onShowAuth }) {
           ))}
         </nav>
         <div className="pd-footer__auth">
-          <p className="pd-footer__copy">© 2025 Brandon Johnson. London / New York.</p>
+          <p className="pd-footer__copy">© 2025 Brandon Johnson. Chicago.</p>
           {user ? (
             <div className="n-avatar"
               onClick={(e) => { e.stopPropagation(); setMenuOpen((m) => !m) }}>
