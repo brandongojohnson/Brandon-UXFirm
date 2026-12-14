@@ -738,6 +738,38 @@ const FAQS = [
   { q: 'What is the typical payment structure?',       a: "Sprint engagements are billed in full upfront. Quarterly engagements are split into monthly installments. Enterprise arrangements are bespoke — we'll propose what works for both parties." },
 ]
 
+// Embedding is disabled for this video, so it links out to YouTube instead
+const VIDEO = {
+  url: 'https://www.youtube.com/watch?v=w-OYUx1EWHY&t=10263s',
+  thumbnail: 'https://i.ytimg.com/vi/w-OYUx1EWHY/maxresdefault.jpg',
+  title: 'Pay It Forward Summit 2026',
+  channel: 'Scholars Equity Network',
+  startsAt: '2:51:03',
+}
+
+function FeaturedVideo() {
+  return (
+    <section className="n-video">
+      <div className="n-inner">
+        <div className="n-video__header" data-reveal="up">
+          <p className="n-eyebrow">Video</p>
+          <h2 className="n-section-title">See Practice in Motion</h2>
+        </div>
+        <div data-reveal="up" data-delay="80">
+          <a className="n-video__card" href={VIDEO.url} target="_blank" rel="noopener noreferrer"
+            aria-label={`Watch ${VIDEO.title} on YouTube from ${VIDEO.startsAt} (opens in a new tab)`}>
+            <img src={VIDEO.thumbnail} alt="" loading="lazy" />
+            <span className="n-video__play" aria-hidden="true">
+              <span className="material-symbols-outlined">play_arrow</span>
+            </span>
+          </a>
+          <p className="n-video__meta">{VIDEO.title} · {VIDEO.channel} · Watch on YouTube from {VIDEO.startsAt}</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function FAQ() {
   const [open, setOpen] = useState(null)
   return (
@@ -956,6 +988,7 @@ export default function LandingPage2({ onNavigate, theme, onToggleTheme }) {
         {SHOW_CAPABILITIES && <Capabilities />}
         <Process />
         <FeaturedWork studies={studies} onNavigate={onNavigate} isAdmin={isAdmin} onAddProject={() => setShowProjectEditor(true)} onDeleteProject={id => remove(dbRef(db, 'UXP/' + id))} />
+        <FeaturedVideo />
         <FAQ />
         <ContactCTA />
       </main>

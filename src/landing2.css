@@ -3,7 +3,7 @@
 ───────────────────────────────────── */
 
 .n {
-  --bg:         #000000;
+  --bg:         #0f100f;
   --surface:    rgba(255, 255, 255, 0.04);
   --surface-hi: rgba(255, 255, 255, 0.07);
   --border:     rgba(255, 255, 255, 0.10);
@@ -248,7 +248,7 @@
 
 .n-nav__logo {
   font-family: var(--font-serif);
-  font-size: 17.87px;
+  font-size: 20px;
   font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -1595,7 +1595,7 @@
 
 .n-footer__logo {
   font-family: var(--font-serif);
-  font-size: 19.75px;
+  font-size: 20px;
   font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -2084,3 +2084,34 @@
   color: var(--text);
   font-size: 12.5px;
 }
+
+/* ─── Video link ─── */
+.n-video { padding: var(--section-gap) 0; border-bottom: 1px solid var(--border); }
+.n-video__header { display: flex; flex-direction: column; gap: 16px; margin-bottom: 40px; }
+.n-video__card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+}
+/* Slightly zoomed to crop the rounded corners baked into the thumbnail */
+.n-video__card img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); transition: transform 0.4s ease; }
+.n-video__card:hover img, .n-video__card:focus-visible img { transform: scale(1.07); }
+.n-video__play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+}
+.n-video__play .material-symbols-outlined { font-size: 36px; }
+.n-video__meta { margin-top: 16px; color: var(--text-soft); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .n-video__card img { transition: none; } }

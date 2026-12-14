@@ -116,8 +116,40 @@ img { display: block; max-width: 100%; }
 [data-delay="600"] { transition-delay: 0.60s; }
 
 /* ─────────────────────────────────────
-   Scrollbar
+   Scrollbar — macOS style
 ───────────────────────────────────── */
+
+/* The page never gets a native scrollbar, so there is no strip beside the content:
+   OverlayScrollbar draws a floating one. !important beats extensions that restyle it. */
+html { scrollbar-width: none !important; }
+html::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+
+/* Behind the page when it is over-scrolled */
+html { background: #0f100f; color-scheme: dark; }
+html:has(.n--light) { background: #ffffff; color-scheme: light; }
+
+/* Smaller scrolling boxes: a rounded pill on an invisible track */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  min-width: 48px;
+  border: 4px solid transparent;
+  border-radius: 999px;
+  background-color: rgba(128, 128, 128, 0.55);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  border-width: 3px;
+  background-color: rgba(128, 128, 128, 0.85);
+}
+
+/* Firefox has no scrollbar pseudo-elements */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.55) transparent; }
+}
 
 /* ─────────────────────────────────────
    App layout

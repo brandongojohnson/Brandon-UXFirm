@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import LandingPage2 from './LandingPage2'
 import ProjectDetail from './ProjectDetail'
 import AboutFounder from './AboutFounder'
+import OverlayScrollbar from './OverlayScrollbar'
 
 function locationFromUrl() {
   const path = window.location.pathname
@@ -41,8 +42,9 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
+  let view
   if (page === 'project') {
-    return (
+    view = (
       <ProjectDetail
         caseId={activeCaseId}
         onBack={() => navigate('home')}
@@ -50,9 +52,16 @@ export default function App() {
         onToggleTheme={toggleTheme}
       />
     )
+  } else if (page === 'about') {
+    view = <AboutFounder theme={theme} onNavigate={navigate} />
+  } else {
+    view = <LandingPage2 onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
   }
-  if (page === 'about') {
-    return <AboutFounder theme={theme} onNavigate={navigate} />
-  }
-  return <LandingPage2 onNavigate={navigate} theme={theme} onToggleTheme={toggleTheme} />
+
+  return (
+    <>
+      {view}
+      <OverlayScrollbar />
+    </>
+  )
 }

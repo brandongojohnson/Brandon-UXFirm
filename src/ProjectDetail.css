@@ -42,8 +42,8 @@
 }
 
 .pd-footer__logo {
-  font-size: 15.99px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 400;
   letter-spacing: -0.02em;
   color: var(--text);
   flex-shrink: 0;

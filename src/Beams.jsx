@@ -111,7 +111,7 @@ vec3 wave(vec2 uv, vec3 bg) {
 void main() {
   vec2 uv = gl_FragCoord.xy / uResolution;
   uv.y = 1.0 - uv.y;
-  vec3 bg = mix(vec3(0.066, 0.071, 0.067), vec3(1.0), uLight);
+  vec3 bg = mix(vec3(0.059, 0.063, 0.059), vec3(1.0), uLight);
   vec3 colour = uStyle == 1 ? wave(uv, bg) : columns(uv, bg);
 
   // Film grain, also hides gradient banding
