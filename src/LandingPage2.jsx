@@ -1,45 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { ref as dbRef, onValue, set, remove } from 'firebase/database'
+import { ref as dbRef, remove } from 'firebase/database'
 import { auth, db } from './firebase'
 import AuthModal from './AuthModal'
 import ProjectEditor from './ProjectEditor'
 import { useAllStudies, FeaturedWork } from './FeaturedWork'
 import './landing2.css'
-import heroImg from './hero-bg-2.jpg'
-import GradientASCII from './GradientASCII'
-import Prism from './Prism'
-import Galaxy from './Galaxy'
-import Beams from './Beams'
 import SiteNav from './SiteNav'
-import BeamSettings from './BeamSettings'
-import { BACKGROUNDS } from './beamConfig'
-import useHeroStyle from './useHeroStyle'
 import headshotImg from './headshot.jpg'
-
-// Downscales and re-encodes the image so the base64 string saved to the database
-// stays a reasonable size — a raw phone photo can be 10MB+, which would otherwise
-// get embedded directly into every visitor's page load.
-function fileToDataUrl(file, maxDim = 2400, quality = 0.95) {
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.round(img.naturalWidth * scale)
-      canvas.height = Math.round(img.naturalHeight * scale)
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
-      URL.revokeObjectURL(objectUrl)
-      resolve(canvas.toDataURL('image/jpeg', quality))
-    }
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
-      reject(new Error('Could not read that image file.'))
-    }
-    img.src = objectUrl
-  })
-}
 
 function useReveal() {
   useEffect(() => {
@@ -62,28 +30,10 @@ function scrollToId(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
 }
 
-function analyzeImageBrightness(src, onResult) {
-  const img = new Image()
-  img.crossOrigin = 'anonymous'
-  img.onload = () => {
-    const scale = 0.05
-    const canvas = document.createElement('canvas')
-    canvas.width  = Math.max(1, Math.floor(img.naturalWidth  * scale))
-    canvas.height = Math.max(1, Math.floor(img.naturalHeight * scale))
-    const ctx = canvas.getContext('2d')
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height)
-    let sum = 0
-    for (let i = 0; i < data.length; i += 4)
-      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-    onResult(sum / (data.length / 4) > 140)
-  }
-  img.onerror = () => onResult(false)
-  img.src = src
-}
-
 // Set to true to bring back the Capabilities section and its nav menu
 const SHOW_CAPABILITIES = false
+// Set to true to bring back the video section
+const SHOW_VIDEO = false
 
 /* ─── Navbar ─── */
 // Built on render because CAPABILITIES and PROCESS_STEPS are declared further down
@@ -91,459 +41,41 @@ function navItems() {
   return [
     SHOW_CAPABILITIES && { label: 'Capabilities', id: 'n-capabilities', blurb: 'Research, end to end.',
       all: 'All capabilities', entries: CAPABILITIES },
-    { label: 'Process', id: 'n-process', blurb: 'A structured path to clarity.',
-      all: 'See the process', entries: PROCESS_STEPS },
     { label: 'Work', id: 'selected-work' },
+    { label: 'Process', id: 'n-process' },
     { label: 'FAQ', id: 'n-faq' },
   ].filter(Boolean)
 }
 
-/* ─── Hero Image Editor ─── */
-function HeroImageEditor({ src, settings, onChange }) {
-  const containerRef = useRef(null)
-  const startRef = useRef(null)
-  const settingsRef = useRef(settings)
-  useEffect(() => { settingsRef.current = settings }, [settings])
-
-  function onPointerDown(e) {
-    containerRef.current?.setPointerCapture(e.pointerId)
-    startRef.current = {
-      x: e.clientX, y: e.clientY,
-      posX: settingsRef.current.positionX,
-      posY: settingsRef.current.positionY,
-    }
-    e.preventDefault()
-  }
-  function onPointerMove(e) {
-    if (!startRef.current) return
-    const rect = containerRef.current.getBoundingClientRect()
-    const scale = settingsRef.current.scale
-    // Normalize drag by overflow amount so 1px drag = 1px visual pan
-    const overflow = Math.max(scale - 1, 0.001)
-    const dx = (e.clientX - startRef.current.x) / rect.width  * 100 / overflow
-    const dy = (e.clientY - startRef.current.y) / rect.height * 100 / overflow
-    onChange({
-      positionX: Math.min(100, Math.max(0, startRef.current.posX - dx)),
-      positionY: Math.min(100, Math.max(0, startRef.current.posY - dy)),
-    })
-  }
-  function onPointerUp() { startRef.current = null }
-
-  return (
-    <div className="n-hero-editor">
-      <div
-        ref={containerRef}
-        className="n-hero-editor__preview"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
-        <img
-          src={src}
-          draggable="false"
-          style={{
-            objectFit: settings.objectFit,
-            width:  `${settings.scale * 100}%`,
-            height: `${settings.scale * 100}%`,
-            left: `${(1 - settings.scale) * settings.positionX}%`,
-            top:  `${(1 - settings.scale) * settings.positionY}%`,
-          }}
-        />
-        <div className="n-hero__overlay" style={{ opacity: settings.overlayOpacity }} />
-        <div className="n-hero-editor__hint">
-          <span className="material-symbols-outlined">open_with</span>
-          Drag to reposition
-        </div>
-      </div>
-      <div className="n-hero-editor__controls">
-        <div className="n-hero-editor__row">
-          <span className="n-hero-editor__label">Fit</span>
-          <div className="n-hero-editor__fit-btns">
-            {['cover', 'contain', 'fill'].map((f) => (
-              <button
-                key={f}
-                className={`n-hero-editor__fit-btn${settings.objectFit === f ? ' is-active' : ''}`}
-                onClick={() => onChange({ objectFit: f })}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="n-hero-editor__row">
-          <span className="n-hero-editor__label">Zoom</span>
-          <input
-            type="range"
-            className="n-hero-editor__slider"
-            min="1" max="3" step="0.01"
-            value={settings.scale}
-            onChange={(e) => onChange({ scale: parseFloat(e.target.value) })}
-          />
-          <span className="n-hero-editor__val">{Math.round(settings.scale * 100)}%</span>
-        </div>
-        <div className="n-hero-editor__row">
-          <span className="n-hero-editor__label">Dim</span>
-          <input
-            type="range"
-            className="n-hero-editor__slider"
-            min="0" max="1" step="0.01"
-            value={settings.overlayOpacity}
-            onChange={(e) => onChange({ overlayOpacity: parseFloat(e.target.value) })}
-          />
-          <span className="n-hero-editor__val">{Math.round((settings.overlayOpacity ?? 0.38) * 100)}%</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const DEFAULT_HERO_SETTINGS = { objectFit: 'cover', positionX: 50, positionY: 50, scale: 1, overlayOpacity: 0.38 }
-
 /* ─── Hero ─── */
-// Only this account sees the background switcher and hero settings
-const OWNER_EMAIL = 'brandon.johnson0416@gmail.com'
+const HERO_PERIOD = 'Portfolio — 2023 / 2025'
 
-function Hero({ theme, isAdmin, isOwner, heroImageUrl, heroTextDark, heroSettings, onHeroSave, onHeroRemove }) {
-  const imgSrc = heroImageUrl || heroImg
-  const [editOpen, setEditOpen] = useState(false)
-  const [urlVal,   setUrlVal]   = useState('')
-  const [pending,  setPending]  = useState(null) // { src, file?, url?, settings }
-  const [saving,   setSaving]   = useState(false)
-  const [saveError, setSaveError] = useState(null)
-  const [removeConfirm, setRemoveConfirm] = useState(false)
-  const wrapRef = useRef(null)
-  const parallaxImgRef = useRef(null)
-  // Cap WebGL pixel ratio on phones — full device DPR is expensive and invisible on these backgrounds
-  const bgDpr = typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches ? 1 : undefined
-  const [heroStyle, publishHeroStyle, saveStatus] = useHeroStyle(isOwner)
-  const { background: heroBg, beams: beamSettings, subheading } = heroStyle
-  const changeHeroStyle = (patch) => publishHeroStyle({ ...heroStyle, ...patch })
-
-  const [beamPanelOpen, setBeamPanelOpen] = useState(false)
-  useEffect(() => {
-    if (!beamPanelOpen) return
-    const onKey = (e) => { if (e.key === 'Escape') setBeamPanelOpen(false) }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [beamPanelOpen])
-
-  // The subheading's styling depends on theme and background; a chosen value overrides it
-  const light = theme === 'light'
-  const wave = heroBg === 'beams' && beamSettings.style === 'wave'
-  const subDefaults = {
-    opacity: wave ? 1 : light ? 0.65 : 0.75,
-    shadow: wave ? (light ? 1 : 0.75) : 0,
-  }
-  const { opacity: subOpacity, shadow: subShadow } = subheading
-  const glow = `rgba(255, 255, 255, ${subShadow})`
-  const subStyle = {
-    ...(subOpacity !== null && { color: 'var(--text)', opacity: subOpacity }),
-    ...(subShadow !== null && {
-      textShadow: light ? `0 0 10px ${glow}, 0 0 4px ${glow}` : `0 1px 12px rgba(0, 0, 0, ${subShadow})`,
-    }),
-  }
-
-  useEffect(() => { if (!editOpen) setRemoveConfirm(false) }, [editOpen])
-
-  // Background moves slower than the page scrolls, mutated directly on the DOM node
-  // (rather than via React state) so it doesn't re-render the whole hero every scroll tick.
-  useEffect(() => {
-    let ticking = false
-    function apply() {
-      if (parallaxImgRef.current) {
-        parallaxImgRef.current.style.transform = `translateY(${window.scrollY * 0.18}px)`
-      }
-      ticking = false
-    }
-    function onScroll() {
-      if (!ticking) {
-        ticking = true
-        requestAnimationFrame(apply)
-      }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    apply()
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useEffect(() => {
-    if (!editOpen && !pending) return
-    const handler = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) { setEditOpen(false) } }
-    window.addEventListener('mousedown', handler)
-    return () => window.removeEventListener('mousedown', handler)
-  }, [editOpen, pending])
-
-  function selectFile(e) {
-    const file = e.target.files[0]
-    if (!file) return
-    setSaveError(null)
-    setPending({ src: URL.createObjectURL(file), file, settings: { ...heroSettings } })
-    setEditOpen(false)
-  }
-
-  function submitUrl(e) {
-    e.preventDefault()
-    const u = urlVal.trim()
-    if (u) {
-      setSaveError(null)
-      setPending({ src: u, url: u, settings: { ...heroSettings } })
-      setUrlVal('')
-      setEditOpen(false)
-    }
-  }
-
-  function openAdjust() {
-    setSaveError(null)
-    setPending({ src: imgSrc, settings: { ...heroSettings } })
-    setEditOpen(false)
-  }
-
-  function updatePendingSettings(patch) {
-    setPending((p) => ({ ...p, settings: { ...p.settings, ...patch } }))
-  }
-
-  async function confirmSave() {
-    setSaving(true)
-    setSaveError(null)
-    try {
-      let url = pending.url || heroImageUrl
-      if (pending.file) {
-        url = await fileToDataUrl(pending.file)
-      }
-      await onHeroSave(url, pending.settings)
-      if (pending.file) URL.revokeObjectURL(pending.src)
-      setPending(null)
-    } catch (err) {
-      // Keep `pending` set so the admin doesn't lose their selection and can retry —
-      // a failed save used to fail silently (finally cleared pending either way).
-      setSaveError(err.message || 'Something went wrong. Please try again.')
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  function cancelPending() {
-    if (pending?.file) URL.revokeObjectURL(pending.src)
-    setPending(null)
-    setSaveError(null)
-  }
-
-  async function handleRemovePhoto() {
-    setRemoveConfirm(false)
-    setEditOpen(false)
-    await onHeroRemove()
-  }
-
+function Hero() {
   return (
-    <section className={`n-hero${heroTextDark ? ' n-hero--light-img' : ''}${wave ? ' n-hero--wave' : ''}`}>
-      <div className="n-hero__ascii" aria-hidden="true">
-        {heroBg === 'none' ? null : heroBg === 'beams' ? (
-          <Beams dpr={bgDpr} lightMode={theme === 'light'} settings={beamSettings} />
-        ) : heroBg === 'galaxy' ? (
-          <Galaxy
-            dpr={bgDpr}
-            hueShift={167}
-            saturation={0.32}
-            density={1.6}
-            glowIntensity={0.34}
-            flareIntensity={1.65}
-            starSpeed={1.85}
-            speed={0.75}
-            mouseRepulsion={false}
-            repulsionStrength={2.7}
-            lightMode={theme === 'light'}
-          />
-        ) : heroBg === 'prism' ? <Prism dpr={bgDpr} timeScale={0.15} scale={3} lightMode={theme === 'light'} /> : <GradientASCII
-          dpr={bgDpr}
-          lightMode={theme === 'light'}
-          shape="rise"
-          characters=" .·•●"
-          clickEffect="burst"
-          cellSize={8}
-          density={0.05}
-          glyphOpacity={1}
-          gradientOpacity={0.82}
-          glow={0.75}
-          depthOfField={0.33}
-        />}
-      </div>
-      <div className="n-hero__image" aria-hidden="true">
-        <img
-          ref={parallaxImgRef}
-          src={imgSrc}
-          alt=""
-          className="n-hero__img"
-          style={{
-            objectFit: heroSettings.objectFit,
-            width:  `${heroSettings.scale * 100}%`,
-            height: `${heroSettings.scale * 100}%`,
-            left: `${(1 - heroSettings.scale) * heroSettings.positionX}%`,
-            top:  `${(1 - heroSettings.scale) * heroSettings.positionY}%`,
-          }}
-        />
-        <div className="n-hero__overlay" style={{ opacity: heroSettings.overlayOpacity }} />
-        <div className="n-hero__gradient" />
-      </div>
-      {isAdmin && (
-        <div className="n-hero__edit-wrap" ref={wrapRef}>
-          <button className="n-hero__edit" onClick={() => setEditOpen(o => !o)}>
-            <span className="material-symbols-outlined">photo_camera</span>
-            Edit photo
-          </button>
-          {pending && (
-            <div className="n-hero__confirm">
-              <HeroImageEditor
-                src={pending.src}
-                settings={pending.settings}
-                onChange={updatePendingSettings}
-              />
-              {saveError && (
-                <p className="n-hero__confirm-error">
-                  <span className="material-symbols-outlined">error</span>
-                  {saveError}
-                </p>
-              )}
-              <div className="n-hero__confirm-btns">
-                <button className="n-hero__confirm-save" onClick={confirmSave} disabled={saving}>
-                  <span className="material-symbols-outlined">{saving ? 'hourglass_empty' : 'check'}</span>
-                  {saving ? 'Saving…' : 'Save'}
-                </button>
-                <button className="n-hero__confirm-cancel" onClick={cancelPending} disabled={saving}>Cancel</button>
-              </div>
-            </div>
-          )}
-          {!pending && editOpen && (
-            <div className="n-hero__edit-panel">
-              {removeConfirm ? (
-                <div className="n-hero__edit-confirm">
-                  <p>Remove the current photo and revert to the default image?</p>
-                  <div className="n-hero__edit-confirm-actions">
-                    <button className="n-hero__edit-confirm-btn" onClick={() => setRemoveConfirm(false)}>
-                      Cancel
-                    </button>
-                    <button
-                      className="n-hero__edit-confirm-btn n-hero__edit-confirm-btn--danger"
-                      onClick={handleRemovePhoto}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <button className="n-hero__edit-option" onClick={openAdjust}>
-                    <span className="material-symbols-outlined">tune</span>
-                    Adjust position &amp; fit
-                  </button>
-                  <div className="n-hero__edit-divider" />
-                  <label className="n-hero__edit-option">
-                    <span className="material-symbols-outlined">upload</span>
-                    Upload new image
-                    <input type="file" accept="image/*" hidden onChange={selectFile} />
-                  </label>
-                  <div className="n-hero__edit-divider" />
-                  <form className="n-hero__edit-url" onSubmit={submitUrl}>
-                    <input
-                      type="url"
-                      className="n-hero__edit-input"
-                      placeholder="Paste image URL…"
-                      value={urlVal}
-                      onChange={(e) => setUrlVal(e.target.value)}
-                      autoFocus
-                    />
-                    <button type="submit" className="n-hero__edit-submit">
-                      <span className="material-symbols-outlined">arrow_forward</span>
-                    </button>
-                  </form>
-                  {heroImageUrl && (
-                    <>
-                      <div className="n-hero__edit-divider" />
-                      <button
-                        className="n-hero__edit-option n-hero__edit-option--danger"
-                        onClick={() => setRemoveConfirm(true)}
-                      >
-                        <span className="material-symbols-outlined">delete</span>
-                        Remove photo
-                      </button>
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      <div className="n-hero__blur" aria-hidden="true">
-        <div /><div /><div /><div />
-      </div>
-      {isOwner && (
-        <div className="n-hero__bg-switch" role="group" aria-label="Hero background">
-          {BACKGROUNDS.map((b) => (
-            <button
-              key={b}
-              type="button"
-              className={`n-hero__bg-btn${heroBg === b ? ' is-active' : ''}`}
-              aria-pressed={heroBg === b}
-              onClick={() => changeHeroStyle({ background: b })}
-            >
-              {{ beams: 'Beams', none: 'None', ascii: 'ASCII', prism: 'Prism', galaxy: 'Galaxy' }[b]}
-            </button>
-          ))}
-          {heroBg === 'beams' && (
-            <button
-              type="button"
-              className={`n-hero__bg-btn n-hero__bg-btn--icon${beamPanelOpen ? ' is-active' : ''}`}
-              aria-label="Hero settings"
-              aria-expanded={beamPanelOpen}
-              aria-controls="beam-settings"
-              onClick={() => setBeamPanelOpen((v) => !v)}
-            >
-              <span className="material-symbols-outlined" aria-hidden="true">tune</span>
-            </button>
-          )}
-        </div>
-      )}
-      {isOwner && heroBg === 'beams' && beamPanelOpen && (
-        <BeamSettings
-          settings={beamSettings}
-          onChange={(beams) => changeHeroStyle({ beams })}
-          subheading={subheading}
-          subDefaults={subDefaults}
-          onSubheadingChange={(next) => changeHeroStyle({ subheading: next })}
-          onReset={(beams, next) => changeHeroStyle({ beams, subheading: next })}
-          saveStatus={saveStatus}
-          onClose={() => setBeamPanelOpen(false)}
-        />
-      )}
-      {isOwner && saveStatus === 'error' && !(beamPanelOpen && heroBg === 'beams') && (
-        <p className="n-hero__save-error" role="alert">Not saved. Visitors still see the previous look.</p>
-      )}
+    <section className="n-hero">
       <div className="n-hero__inner">
-        <div className="n-hero__content">
-          <p className="n-hero__eyebrow" data-reveal="up">UX research &amp; strategy</p>
-          <h1 className="n-hero__h1" data-reveal="up" data-delay="80">
-            <span>Reframing the</span>
-            <span>User Experience.</span>
-          </h1>
-          <div className="n-hero__foot">
-            <p className="n-hero__sub" data-reveal="up" data-delay="160">
-              <span style={subStyle}>
-                We bridge the gap between what users say and what they mean — through
-                clinical observation, rigorous synthesis, and strategy.
-              </span>
-            </p>
-            <div className="n-hero__actions" data-reveal="up" data-delay="240">
-              <button className="n-btn n-btn--primary n-btn--arrow" onClick={() => scrollToId('n-contact')}>
-                Start Engagement
-                <span className="n-btn__chip" aria-hidden="true">
-                  <span className="material-symbols-outlined">arrow_forward</span>
-                </span>
-              </button>
-              <button className="n-btn n-btn--ghost" onClick={() => scrollToId('selected-work')}>
-                View Archive
-              </button>
-            </div>
+        <div className="n-hero__meta n-hero__in">
+          <p className="n-hero__status">
+            <span className="n-hero__dot" aria-hidden="true" />
+            UX research &amp; strategy — Chicago
+          </p>
+          <p className="n-hero__mono">{HERO_PERIOD}</p>
+        </div>
+        <h1 className="n-hero__name n-hero__in">Brandon Johnson</h1>
+        <div className="n-hero__foot">
+          <p className="n-hero__lead n-hero__in">
+            I’m a UX researcher and strategist. I study the gap between what
+            people say and what they mean, then turn it into decisions teams can act on.
+          </p>
+          <div className="n-hero__actions n-hero__in">
+            <button type="button" className="n-hero__btn n-hero__btn--solid" onClick={() => scrollToId('n-contact')}>
+              Start Engagement
+              <span className="material-symbols-outlined" aria-hidden="true">north_east</span>
+            </button>
+            <button type="button" className="n-hero__btn" onClick={() => scrollToId('selected-work')}>
+              View Archive
+              <span className="material-symbols-outlined" aria-hidden="true">north_east</span>
+            </button>
           </div>
         </div>
       </div>
@@ -731,11 +263,10 @@ function Testimonials() {
 
 /* ─── FAQ ─── */
 const FAQS = [
-  { q: 'How long does a typical engagement take?',     a: 'Sprint engagements are delivered in 2 weeks. Full quarterly engagements run on a rolling basis with weekly updates. Most project-based work falls between 6–12 weeks.' },
-  { q: 'Can we update our own findings after delivery?', a: 'Yes — all synthesis reports are delivered as editable documents. We also offer optional handover workshops to ensure your team can interpret and build on findings independently.' },
-  { q: 'Do we need existing research to get started?', a: 'Not at all. We handle everything from participant recruitment through to final delivery. Existing research is useful context but never a prerequisite.' },
-  { q: 'What does post-project support look like?',    a: 'Every engagement includes a 30-day Q&A period after delivery. For ongoing support, we offer retainer arrangements — ask about our quarterly engagement model.' },
-  { q: 'What is the typical payment structure?',       a: "Sprint engagements are billed in full upfront. Quarterly engagements are split into monthly installments. Enterprise arrangements are bespoke — we'll propose what works for both parties." },
+  { q: 'How long does a project usually take?', a: 'Most of my projects take 6–12 weeks. A focused sprint can be done in 2, and longer partnerships run quarterly with weekly updates.' },
+  { q: 'Do I need existing research before we work together?', a: 'Not at all. I can take it from recruiting participants through to final delivery. Past research is useful context, but you don’t need any to start.' },
+  { q: 'What do I get at the end?', a: 'I hand over my synthesis reports as editable documents, so you can keep building on them. I can also run a handover workshop with your team.' },
+  { q: 'Do you stick around after a project ends?', a: 'Yes. I stay available for questions for 30 days after delivery, and if you want ongoing help we can set up a retainer.' },
 ]
 
 // Embedding is disabled for this video, so it links out to YouTube instead
@@ -777,12 +308,12 @@ function FAQ() {
       <div className="n-inner n-faq__inner">
         <div className="n-faq__left" data-reveal="up">
           <p className="n-eyebrow">FAQ</p>
-          <h2 className="n-section-title">Common Questions</h2>
+          <h2 className="n-section-title">Questions I Get Asked</h2>
           <p className="n-faq__hint">
             Still have a question?{' '}
             <a href="#" className="n-text-link"
               onClick={(e) => { e.preventDefault(); scrollToId('n-contact') }}>
-              Ask us directly →
+              Ask me directly →
             </a>
           </p>
         </div>
@@ -915,48 +446,11 @@ export default function LandingPage2({ onNavigate, theme, onToggleTheme }) {
   const [user, setUser] = useState(null)
   useEffect(() => onAuthStateChanged(auth, setUser), [])
   const isAdmin = !!user
-  const isOwner = user?.email === OWNER_EMAIL
 
   // The first case study with an image is featured in the navigation menus
   const featured = studies?.find((s) => s.imageUrl)
 
   const [showProjectEditor, setShowProjectEditor] = useState(false)
-
-  const [heroImageUrl, setHeroImageUrl] = useState(null)
-  const [heroTextDark, setHeroTextDark] = useState(false)
-  const [heroSettings, setHeroSettings] = useState(DEFAULT_HERO_SETTINGS)
-
-  useEffect(() => {
-    return onValue(dbRef(db, 'siteSettings/heroImageUrl'), (snap) => {
-      setHeroImageUrl(snap.exists() ? snap.val() : null)
-    })
-  }, [])
-
-  useEffect(() => {
-    return onValue(dbRef(db, 'siteSettings/heroSettings'), (snap) => {
-      setHeroSettings(snap.exists() ? snap.val() : DEFAULT_HERO_SETTINGS)
-    })
-  }, [])
-
-  useEffect(() => {
-    analyzeImageBrightness(heroImageUrl || heroImg, setHeroTextDark)
-  }, [heroImageUrl])
-
-  async function handleHeroSave(url, settings) {
-    if (url) {
-      await set(dbRef(db, 'siteSettings/heroImageUrl'), url)
-      setHeroImageUrl(url)
-    }
-    await set(dbRef(db, 'siteSettings/heroSettings'), settings)
-    setHeroSettings(settings)
-  }
-
-  async function handleHeroRemove() {
-    await remove(dbRef(db, 'siteSettings/heroImageUrl'))
-    await remove(dbRef(db, 'siteSettings/heroSettings'))
-    setHeroImageUrl(null)
-    setHeroSettings(DEFAULT_HERO_SETTINGS)
-  }
 
   return (
     <div className={`n${theme === 'light' ? ' n--light' : ''}`}>
@@ -975,20 +469,11 @@ export default function LandingPage2({ onNavigate, theme, onToggleTheme }) {
         onContact="n-contact"
       />
       <main>
-        <Hero
-          theme={theme}
-          isAdmin={isAdmin}
-          isOwner={isOwner}
-          heroImageUrl={heroImageUrl}
-          heroTextDark={heroTextDark}
-          heroSettings={heroSettings}
-          onHeroSave={handleHeroSave}
-          onHeroRemove={handleHeroRemove}
-        />
+        <Hero />
         {SHOW_CAPABILITIES && <Capabilities />}
+        <FeaturedWork hideTitle studies={studies} onNavigate={onNavigate} isAdmin={isAdmin} onAddProject={() => setShowProjectEditor(true)} onDeleteProject={id => remove(dbRef(db, 'UXP/' + id))} />
         <Process />
-        <FeaturedWork studies={studies} onNavigate={onNavigate} isAdmin={isAdmin} onAddProject={() => setShowProjectEditor(true)} onDeleteProject={id => remove(dbRef(db, 'UXP/' + id))} />
-        <FeaturedVideo />
+        {SHOW_VIDEO && <FeaturedVideo />}
         <FAQ />
         <ContactCTA />
       </main>

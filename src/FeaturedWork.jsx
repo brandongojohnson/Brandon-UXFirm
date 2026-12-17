@@ -30,7 +30,7 @@ export function useAllStudies() {
 }
 
 /* ─── Featured Work ─── */
-export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDeleteProject }) {
+export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDeleteProject, hideTitle }) {
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [showAll, setShowAll] = useState(true)
 
@@ -52,12 +52,12 @@ export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDel
   }, [studies, showAll])
 
   return (
-    <section className="n-work" id="selected-work">
+    <section className="n-work" id="selected-work" aria-label="Selected projects">
       <div className="n-inner">
         <div className="n-work__header" data-reveal="up">
           <div>
             <p className="n-eyebrow">Featured work between ©2023–25</p>
-            <h2 className="n-section-title">Selected Projects</h2>
+            {!hideTitle && <h2 className="n-section-title">Selected Projects</h2>}
           </div>
           <div className="n-work__header-right">
             {studies && studies.length > 3 && (

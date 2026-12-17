@@ -3,6 +3,7 @@
 ───────────────────────────────────── */
 
 .n .main { padding-top: 88px; }
+.n { --pd-radius: 12px; }
 
 .pd-nav__select {
   background: transparent;
@@ -184,6 +185,7 @@
 
 .pi__frame {
   width: 100%;
+  border-radius: var(--pd-radius);
   aspect-ratio: 21 / 9;
   overflow: hidden;
   position: relative;
@@ -341,6 +343,9 @@
   flex-wrap: wrap;
   gap: 1px;
   background: var(--hairline-20);
+  border: 1px solid var(--hairline-20);
+  border-radius: var(--pd-radius);
+  overflow: hidden;
 }
 
 .ps__card {
@@ -391,6 +396,7 @@
   min-width: 280px;
   padding: 48px;
   border: 1px solid var(--hairline);
+  border-radius: var(--pd-radius);
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -488,6 +494,8 @@
   gap: 1px;
   background: var(--hairline-20);
   border: 1px solid var(--hairline-20);
+  border-radius: var(--pd-radius);
+  overflow: hidden;
 }
 
 .ps__outcome {
@@ -588,6 +596,7 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   border: none;
+  border-radius: 100px;
   margin-top: 16px;
   transition: background 0.5s;
 }

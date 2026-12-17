@@ -126,7 +126,7 @@ html::-webkit-scrollbar { display: none !important; width: 0 !important; height:
 
 /* Behind the page when it is over-scrolled */
 html { background: #0f100f; color-scheme: dark; }
-html:has(.n--light) { background: #ffffff; color-scheme: light; }
+html:has(.n--light) { background: #f5f3ef; color-scheme: light; }
 
 /* Smaller scrolling boxes: a rounded pill on an invisible track */
 ::-webkit-scrollbar { width: 14px; height: 14px; }
