@@ -471,7 +471,7 @@ export default function LandingPage2({ onNavigate, theme, onToggleTheme }) {
       <main>
         <Hero />
         {SHOW_CAPABILITIES && <Capabilities />}
-        <FeaturedWork hideTitle studies={studies} onNavigate={onNavigate} isAdmin={isAdmin} onAddProject={() => setShowProjectEditor(true)} onDeleteProject={id => remove(dbRef(db, 'UXP/' + id))} />
+        <FeaturedWork hideTitle revealOnLoad studies={studies} onNavigate={onNavigate} isAdmin={isAdmin} onAddProject={() => setShowProjectEditor(true)} onDeleteProject={id => remove(dbRef(db, 'UXP/' + id))} />
         <Process />
         {SHOW_VIDEO && <FeaturedVideo />}
         <FAQ />

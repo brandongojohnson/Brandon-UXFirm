@@ -30,7 +30,7 @@ export function useAllStudies() {
 }
 
 /* ─── Featured Work ─── */
-export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDeleteProject, hideTitle }) {
+export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDeleteProject, hideTitle, revealOnLoad }) {
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [showAll, setShowAll] = useState(true)
 
@@ -54,7 +54,7 @@ export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDel
   return (
     <section className="n-work" id="selected-work" aria-label="Selected projects">
       <div className="n-inner">
-        <div className="n-work__header" data-reveal="up">
+        <div className={`n-work__header${revealOnLoad ? ' n-work__load' : ''}`} data-reveal={revealOnLoad ? undefined : 'up'}>
           <div>
             <p className="n-eyebrow">Featured work between ©2023–25</p>
             {!hideTitle && <h2 className="n-section-title">Selected Projects</h2>}
@@ -80,8 +80,10 @@ export function FeaturedWork({ studies, onNavigate, isAdmin, onAddProject, onDel
         {studies && studies.length > 0 && (
           <div className="n-work__grid">
             {(showAll ? studies : studies.slice(0, 3)).map((s, i) => (
-              <div key={s.id} className="n-wcard"
-                data-reveal="up" data-delay={i > 0 ? String(i * 80) : undefined}
+              <div key={s.id} className={`n-wcard${revealOnLoad ? ' n-work__load' : ''}`}
+                data-reveal={revealOnLoad ? undefined : 'up'}
+                data-delay={!revealOnLoad && i > 0 ? String(i * 80) : undefined}
+                style={revealOnLoad ? { animationDelay: `${i * 0.08}s` } : undefined}
                 onClick={() => confirmDelete !== s.id && onNavigate?.('project', s.id)}>
                 {s.imageUrl ? (
                   <div className="n-wcard__img-wrap">

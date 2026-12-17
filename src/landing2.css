@@ -642,6 +642,10 @@
   flex-direction: column;
   position: relative;
 }
+/* Home page: projects come in as soon as they load, without waiting for a scroll */
+.n-work__load { animation: n-hero-in 0.9s var(--ease) backwards; }
+@media (prefers-reduced-motion: reduce) { .n-work__load { animation: none; } }
+
 .n-wcard:hover { background: var(--surface); border-color: var(--border-hi); transform: translateY(-3px); }
 
 .n-wcard__img-wrap {
